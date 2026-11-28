@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#172554">
+    <title>Save Items | TrackFavorites</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --navy: #172554;
+            --ink: #1e293b;
+            --muted: #475569;
+            --green: #22c55e;
+            --green-dark: #15803d;
+            --surface: rgba(255, 255, 255, 0.88);
+            --border: rgba(255, 255, 255, 0.7);
+            --focus: #2563eb;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            color: var(--ink);
+            background: linear-gradient(160deg, #334e6e 0%, #7b9ccb 52%, #8baed6 100%);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            line-height: 1.5;
+        }
+
+        a { color: inherit; }
+
+        a:focus-visible, button:focus-visible, input:focus-visible {
+            outline: 3px solid var(--focus);
+            outline-offset: 3px;
+        }
+
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem max(5%, calc((100% - 1160px) / 2));
+            color: white;
+            background: rgba(23, 37, 84, 0.96);
+            backdrop-filter: blur(10px);
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.65rem;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 750;
+            text-decoration: none;
+        }
+
+        .brand svg { width: 1.45rem; height: 1.45rem; }
+
+        .back-link {
+            color: #e2e8f0;
+            font-weight: 600;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 0.2em;
+        }
+
+        main {
+            width: min(1160px, 92%);
+            margin: 0 auto;
+            padding: 2.5rem 0 4rem;
+        }
+
+        .intro { margin-bottom: 1.5rem; color: white; }
+        .intro h1 { margin: 0 0 0.5rem; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
+        .intro p { max-width: 700px; margin: 0; color: #f1f5f9; }
+
+        .prototype-note {
+            margin-top: 1rem;
+            padding: 0.85rem 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            border-radius: 0.75rem;
+            background: rgba(23, 37, 84, 0.45);
+            color: white;
+        }
+
+        .prototype-note strong { color: #bbf7d0; }
+
+        .storage-error {
+            margin: 1rem 0;
+            padding: 0.9rem 1rem;
+            border: 1px solid #fca5a5;
+            border-radius: 0.75rem;
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .storage-error[hidden] { display: none; }
+
+        .columns {
+            display: grid;
+            grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr);
+            gap: 1.25rem;
+            align-items: start;
+        }
+
+        .panel {
+            min-width: 0;
+            padding: clamp(1rem, 3vw, 1.5rem);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            background: var(--surface);
+            box-shadow: 0 14px 35px rgba(15, 23, 42, 0.13);
+            backdrop-filter: blur(10px);
+        }
+
+        .panel h2 { margin: 0 0 0.25rem; font-size: 1.35rem; }
+        .panel-description { margin: 0 0 1.1rem; color: var(--muted); font-size: 0.95rem; }
+
+        .search-label, .field label {
+            display: block;
+            margin-bottom: 0.35rem;
+            font-size: 0.9rem;
+            font-weight: 650;
+        }
+
+        input {
+            width: 100%;
+            min-height: 2.75rem;
+            padding: 0.65rem 0.75rem;
+            border: 1px solid #94a3b8;
+            border-radius: 0.55rem;
+            background: white;
+            color: var(--ink);
+            font: inherit;
+        }
+
+        input::placeholder { color: #64748b; }
+
+        .catalog-grid, .saved-list {
+            display: grid;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .item-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            border: 1px solid #dbe3ee;
+            border-radius: 0.75rem;
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        .item-details { min-width: 0; }
+        .item-details h3 { margin: 0 0 0.2rem; font-size: 1rem; overflow-wrap: anywhere; }
+        .item-meta { margin: 0; color: var(--muted); font-size: 0.9rem; }
+        .item-price { display: block; margin-top: 0.3rem; font-weight: 700; }
+
+        .sample-badge {
+            display: inline-block;
+            margin-top: 0.35rem;
+            padding: 0.1rem 0.45rem;
+            border-radius: 999px;
+            background: #e0e7ff;
+            color: #3730a3;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .button {
+            flex: 0 0 auto;
+            min-height: 2.65rem;
+            padding: 0.55rem 0.9rem;
+            border: 0;
+            border-radius: 0.55rem;
+            background: linear-gradient(90deg, #4ade80, var(--green));
+            color: #12331e;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            transition: filter 0.15s ease, transform 0.15s ease;
+        }
+
+        .button:hover:not(:disabled) { filter: brightness(0.96); transform: translateY(-1px); }
+        .button:disabled { background: #cbd5e1; color: #334155; cursor: not-allowed; }
+
+        .button-remove {
+            border: 1px solid #b91c1c;
+            background: white;
+            color: #991b1b;
+        }
+
+        .button-remove:hover:not(:disabled) { background: #fef2f2; }
+
+        .empty-state {
+            margin: 1rem 0 0;
+            padding: 1rem;
+            border: 1px dashed #94a3b8;
+            border-radius: 0.75rem;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        .empty-state[hidden] { display: none; }
+        .saved-section { margin-bottom: 1.5rem; }
+        .saved-list a { color: #1d4ed8; overflow-wrap: anywhere; }
+
+        .custom-form {
+            display: grid;
+            gap: 0.8rem;
+            margin-top: 1.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid #cbd5e1;
+        }
+
+        .custom-form h3 { margin: 0; font-size: 1.05rem; }
+        .field small { display: block; margin-top: 0.25rem; color: var(--muted); }
+        .custom-form .button { justify-self: start; }
+        .form-error { min-height: 1.4em; margin: 0; color: #991b1b; font-size: 0.9rem; }
+        .form-error:empty { display: none; }
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        @media (max-width: 820px) {
+            .columns { grid-template-columns: 1fr; }
+            .saved-panel { grid-row: 1; }
+        }
+
+        @media (max-width: 520px) {
+            .site-header { padding: 0.9rem 4%; }
+            .brand { font-size: 1rem; }
+            main { width: 92%; padding-top: 1.75rem; }
+            .item-card { align-items: flex-start; }
+            .item-card .button { padding-inline: 0.65rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="index.html" aria-label="TrackFavorites home">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M20.6 13.2 13.2 20.6a2 2 0 0 1-2.8 0L3.4 13.6a2 2 0 0 1 0-2.8l7.4-7.4A2 2 0 0 1 12.2 2.8H19a2 2 0 0 1 2 2v6.8a2 2 0 0 1-.4 1.6Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                <circle cx="16.5" cy="7.5" r="1.25" fill="currentColor"/>
+            </svg>
+            <span>TrackFavorites</span>
+        </a>
+        <a class="back-link" href="index.html">Back to home</a>
+    </header>
+
+    <main>
+        <section class="intro" aria-labelledby="page-title">
+            <h1 id="page-title">Save Items</h1>
+            <p>Keep a handy list of products you’re interested in. Search the sample catalog or add an item of your own.</p>
+            <div class="prototype-note">
+                <strong>Browser-only prototype:</strong> Catalog products and prices are samples. Your saved list stays in this browser; this page does not search live retailers, sync across devices, create accounts, or track prices automatically.
+            </div>
+        </section>
+
+        <div id="storage-error" class="storage-error" role="alert" hidden></div>
+        <p id="action-status" class="visually-hidden" role="status" aria-live="polite"></p>
+
+        <div class="columns">
+            <section class="panel" aria-labelledby="catalog-title">
+                <h2 id="catalog-title">Sample product catalog</h2>
+                <p class="panel-description">Sample products and prices for trying out the list. Search by product name, store, or category.</p>
+                <label class="search-label" for="catalog-search">Search sample catalog</label>
+                <input id="catalog-search" type="search" autocomplete="off" placeholder="Try “headphones”, “Target”, or “audio”">
+                <div id="catalog-results" class="catalog-grid" aria-live="polite"></div>
+                <p id="no-results" class="empty-state" hidden>No sample products match your search. Try another name, store, or category, or add a custom item below.</p>
+            </section>
+
+            <aside class="panel saved-panel" aria-labelledby="saved-title">
+                <section class="saved-section">
+                    <h2 id="saved-title">Saved Items <span id="saved-count">(0)</span></h2>
+                    <p class="panel-description">Items you save are stored only in this browser.</p>
+                    <div id="saved-list" class="saved-list"></div>
+                    <p id="saved-empty" class="empty-state">Your list is empty. Save a sample product or add a custom item to get started.</p>
+                </section>
+
+                <form id="custom-item-form" class="custom-form">
+                    <h3>Add a custom item</h3>
+                    <div class="field">
+                        <label for="custom-name">Product name <span aria-hidden="true">*</span></label>
+                        <input id="custom-name" name="name" type="text" maxlength="160" required autocomplete="off">
+                    </div>
+                    <div class="field">
+                        <label for="custom-store">Store <span class="item-meta">(optional)</span></label>
+                        <input id="custom-store" name="store" type="text" maxlength="100" autocomplete="organization">
+                    </div>
+                    <div class="field">
+                        <label for="custom-url">Product-page URL <span class="item-meta">(optional)</span></label>
+                        <input id="custom-url" name="url" type="url" inputmode="url" maxlength="2000" placeholder="https://example.com/product">
+                        <small>Use a full http:// or https:// address.</small>
+                    </div>
+                    <div class="field">
+                        <label for="custom-price">Price <span class="item-meta">(optional)</span></label>
+                        <input id="custom-price" name="price" type="number" min="0" max="999999999" step="0.01" inputmode="decimal" placeholder="e.g. 49.99">
+                    </div>
+                    <p id="form-error" class="form-error" role="alert"></p>
+                    <button class="button" type="submit">Add custom item</button>
+                </form>
+            </aside>
+        </div>
+    </main>
+
+    <script>
+        (() => {
+            "use strict";
+
+            const STORAGE_KEY = "trackFavorites.savedItems.v1";
+            const catalog = [
+                { id: "sample-headphones", name: "Sony WH-1000XM5 Headphones", store: "Target", category: "Audio", price: 299.99 },
+                { id: "sample-shoes", name: "Adidas Ultraboost Running Shoes", store: "Amazon", category: "Shoes", price: 120.00 },
+                { id: "sample-laptop", name: "MacBook Air 13-inch", store: "Best Buy", category: "Computers", price: 849.00 },
+                { id: "sample-coffee", name: "Compact Espresso Machine", store: "Walmart", category: "Home & Kitchen", price: 149.50 },
+                { id: "sample-game", name: "Stardew Valley", store: "Steam", category: "Games", price: 14.99 },
+                { id: "sample-jacket", name: "Everyday Windrunner Jacket", store: "Nike", category: "Clothing", price: 89.00 },
+                { id: "sample-camera", name: "Mirrorless Travel Camera", store: "eBay", category: "Photography", price: 529.00 },
+                { id: "sample-tablet", name: "iPad Air", store: "Apple", category: "Electronics", price: 599.00 }
+            ];
+
+            const elements = {
+                search: document.getElementById("catalog-search"),
+                catalog: document.getElementById("catalog-results"),
+                noResults: document.getElementById("no-results"),
+                savedList: document.getElementById("saved-list"),
+                savedCount: document.getElementById("saved-count"),
+                savedEmpty: document.getElementById("saved-empty"),
+                form: document.getElementById("custom-item-form"),
+                formError: document.getElementById("form-error"),
+                storageError: document.getElementById("storage-error"),
+                actionStatus: document.getElementById("action-status")
+            };
+
+            let savedItems = [];
+
+            function isSavedItem(item) {
+                return item && typeof item.id === "string" && typeof item.name === "string" &&
+                    typeof item.store === "string" && typeof item.category === "string" &&
+                        (item.price === null || (typeof item.price === "number" && Number.isFinite(item.price) && item.price >= 0)) &&
+                        (item.url === null || isSafeWebUrl(item.url)) &&
+                    (item.kind === "sample" || item.kind === "custom");
+            }
+
+                function isSafeWebUrl(value) {
+                    if (typeof value !== "string") return false;
+                    try {
+                        const parsed = new URL(value);
+                        return parsed.protocol === "http:" || parsed.protocol === "https:";
+                    } catch {
+                        return false;
+                    }
+                }
+
+            function setStorageError(message) {
+                elements.storageError.textContent = message;
+                elements.storageError.hidden = !message;
+            }
+
+            function setStatus(message) {
+                elements.actionStatus.textContent = message;
+            }
+
+            function displayPrice(price) {
+                return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(price);
+            }
+
+            function normalized(value) {
+                return value.trim().toLocaleLowerCase();
+            }
+
+            function isDuplicate(item, items = savedItems) {
+                return items.some((saved) =>
+                    normalized(saved.name) === normalized(item.name) &&
+                    normalized(saved.store) === normalized(item.store)
+                );
+            }
+
+            function makeElement(tag, className, text) {
+                const element = document.createElement(tag);
+                if (className) element.className = className;
+                if (text !== undefined) element.textContent = text;
+                return element;
+            }
+
+            function makeItemDetails(item, isSample) {
+                const details = makeElement("div", "item-details");
+                details.append(makeElement("h3", "", item.name));
+                const metadata = [item.store, item.category].filter(Boolean).join(" · ");
+                if (metadata) details.append(makeElement("p", "item-meta", metadata));
+                if (item.price !== null) {
+                    details.append(makeElement("span", "item-price", `${isSample ? "Sample price: " : "Price: "}${displayPrice(item.price)}`));
+                }
+                if (isSample) details.append(makeElement("span", "sample-badge", "Sample product"));
+                if (item.url) {
+                    const link = makeElement("a", "item-meta", "View product page");
+                    link.href = item.url;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    details.append(link);
+                }
+                return details;
+            }
+
+            function renderCatalog() {
+                const query = normalized(elements.search.value);
+                const matches = catalog.filter((item) =>
+                    [item.name, item.store, item.category].some((value) => normalized(value).includes(query))
+                );
+                elements.catalog.replaceChildren();
+                elements.noResults.hidden = matches.length > 0;
+
+                for (const item of matches) {
+                    const card = makeElement("article", "item-card");
+                    card.append(makeItemDetails(item, true));
+                    const button = makeElement("button", "button", isDuplicate(item) ? "Already saved" : "Save item");
+                    button.type = "button";
+                    button.dataset.itemId = item.id;
+                    button.disabled = isDuplicate(item);
+                    card.append(button);
+                    elements.catalog.append(card);
+                }
+            }
+
+            function renderSavedItems() {
+                elements.savedList.replaceChildren();
+                elements.savedCount.textContent = `(${savedItems.length})`;
+                elements.savedEmpty.hidden = savedItems.length > 0;
+
+                for (const item of savedItems) {
+                    const card = makeElement("article", "item-card");
+                    card.append(makeItemDetails(item, item.kind === "sample"));
+                    const button = makeElement("button", "button button-remove", "Remove");
+                    button.type = "button";
+                    button.dataset.removeId = item.id;
+                    button.setAttribute("aria-label", `Remove ${item.name}`);
+                    card.append(button);
+                    elements.savedList.append(card);
+                }
+
+                renderCatalog();
+            }
+
+            function persistItems(nextItems) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextItems));
+                    savedItems = nextItems;
+                    setStorageError("");
+                    return true;
+                } catch {
+                    setStorageError("Your browser could not save this list. Check that browser storage is enabled and available, then try again.");
+                    setStatus("The list was not changed because browser storage is unavailable.");
+                    return false;
+                }
+            }
+
+            function saveItem(item) {
+                if (isDuplicate(item)) {
+                    setStatus(`${item.name} is already in your saved list.`);
+                    return;
+                }
+                if (persistItems([...savedItems, item])) {
+                    renderSavedItems();
+                    setStatus(`${item.name} added to Saved Items.`);
+                }
+            }
+
+            elements.search.addEventListener("input", renderCatalog);
+
+            elements.catalog.addEventListener("click", (event) => {
+                const button = event.target.closest("button[data-item-id]");
+                if (!button) return;
+                const item = catalog.find((product) => product.id === button.dataset.itemId);
+                if (!item) return;
+                saveItem({ ...item, url: null, kind: "sample" });
+            });
+
+            elements.savedList.addEventListener("click", (event) => {
+                const button = event.target.closest("button[data-remove-id]");
+                if (!button) return;
+                const item = savedItems.find((saved) => saved.id === button.dataset.removeId);
+                if (!item) return;
+                if (persistItems(savedItems.filter((saved) => saved.id !== item.id))) {
+                    renderSavedItems();
+                    setStatus(`${item.name} removed from Saved Items.`);
+                }
+            });
+
+            elements.form.addEventListener("submit", (event) => {
+                event.preventDefault();
+                elements.formError.textContent = "";
+
+                const formData = new FormData(elements.form);
+                const name = String(formData.get("name") || "").trim();
+                const store = String(formData.get("store") || "").trim();
+                const rawUrl = String(formData.get("url") || "").trim();
+                const rawPrice = String(formData.get("price") || "").trim();
+                let url = null;
+                let price = null;
+
+                if (!name) {
+                    elements.formError.textContent = "Enter a product name.";
+                    document.getElementById("custom-name").focus();
+                    return;
+                }
+
+                if (rawUrl) {
+                    try {
+                        const parsedUrl = new URL(rawUrl);
+                        if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+                            throw new Error("Unsupported URL protocol");
+                        }
+                        url = parsedUrl.href;
+                    } catch {
+                        elements.formError.textContent = "Enter a valid product-page address starting with http:// or https://.";
+                        document.getElementById("custom-url").focus();
+                        return;
+                    }
+                }
+
+                if (rawPrice) {
+                    price = Number(rawPrice);
+                    if (!Number.isFinite(price) || price < 0 || price > 999999999) {
+                        elements.formError.textContent = "Enter a valid price between 0 and 999,999,999.";
+                        document.getElementById("custom-price").focus();
+                        return;
+                    }
+                }
+
+                const item = {
+                    id: `custom-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                    name,
+                    store,
+                    category: "Custom item",
+                    price,
+                    url,
+                    kind: "custom"
+                };
+
+                if (isDuplicate(item)) {
+                    elements.formError.textContent = "That product and store are already in your saved list.";
+                    setStatus("That custom item is already saved.");
+                    return;
+                }
+
+                if (persistItems([...savedItems, item])) {
+                    elements.form.reset();
+                    renderSavedItems();
+                    setStatus(`${name} added to Saved Items.`);
+                }
+            });
+
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored !== null) {
+                    const parsed = JSON.parse(stored);
+                    if (!Array.isArray(parsed) || !parsed.every(isSavedItem)) {
+                        throw new Error("Saved items have an invalid format.");
+                    }
+                    savedItems = parsed;
+                }
+            } catch {
+                savedItems = [];
+                setStorageError("Saved Items could not be read from this browser. You can try adding an item again to create a fresh list.");
+            }
+
+            renderSavedItems();
+        })();
+    </script>
+</body>
+</html>
